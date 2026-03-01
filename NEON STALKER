@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NEON STALKER: ULTIMATE DIVINE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #000510; --blue: #0066ff; --green: #00ff99; --dark: #000a1a; --red: #ff0055; --gold: #ffcc00; --mythic: #ff00ff; --cyan: #00ffff; }
+        body { margin: 0; background: var(--bg); overflow: hidden; touch-action: none; font-family: 'Oswald', sans-serif; color: #fff; }
+        
+        /* Эффект свечения (выключается в LDM) */
+        .bloom { filter: drop-shadow(0 0 8px var(--blue)); }
+        .ldm-active .bloom { filter: none !important; }
+        .ldm-active canvas { filter: none !important; }
+
+        #main-menu { position: fixed; inset: 0; z-index: 500; display: flex; background: radial-gradient(circle at 20% 50%, #001a33 0%, #000510 100%); }
+        #side-bar { width: 35%; border-right: 3px solid var(--blue); display: flex; flex-direction: column; justify-content: center; padding-left: 40px; background: rgba(0,0,0,0.6); backdrop-filter: blur(10px); }
+        
+        h1 { font-size: 55px; color: var(--blue); margin: 0; text-shadow: 0 0 20px var(--blue); }
+        .user-stats-menu { margin-bottom: 15px; border-left: 3px solid var(--green); padding-left: 15px; }
+        
+        .btn { width: 260px; padding: 15px; margin: 8px 0; background: rgba(0,102,255,0.1); border: 2px solid var(--blue); color: #fff; font-family: 'Oswald'; font-size: 18px; cursor: pointer; text-align: left; transition: 0.3s; clip-path: polygon(0 0, 90% 0, 100% 30%, 100% 100%, 0 100%); }
+        .btn:hover, .btn.active { background: var(--blue); color: #000; box-shadow: 0 0 30px var(--blue); }
+        .btn-ldm { border-color: var(--gold); color: var(--gold); margin-top: 20px; }
+
+        #content-pane { width: 65%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .pane-section { display: none; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; animation: slideIn 0.3s; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .skin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 400px; overflow-y: auto; width: 90%; }
+        .skin-card { background: var(--dark); border: 2px solid #1a334d; padding: 12px; cursor: pointer; text-align: center; }
+        .skin-card.active { border-color: var(--green); box-shadow: 0 0 10px var(--green); }
+
+        #game-ui { position: fixed; top: 20px; left: 20px; z-index: 1000; display: none; background: rgba(0,5,15,0.8); padding: 15px; border: 2px solid var(--blue); }
+        #notify-container { position: fixed; top: 15%; left: 50%; transform: translateX(-50%); z-index: 3000; pointer-events: none; }
+        .notify-msg { background: rgba(0,0,0,0.9); border: 2px solid var(--cyan); color: #fff; padding: 20px 40px; margin-bottom: 10px; font-size: 25px; text-align: center; border-radius: 5px; animation: bounceIn 0.4s; }
+        
+        @keyframes bounceIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+        #joy-base { position: fixed; bottom: 60px; left: 60px; width: 110px; height: 110px; background: rgba(0,102,255,0.1); border: 3px solid var(--blue); border-radius: 50%; display: none; z-index: 1000; }
+        #joy-stick { position: absolute; top: 30px; left: 30px; width: 50px; height: 50px; background: var(--green); border-radius: 50%; }
+
+        .pass-list { width: 90%; max-height: 450px; overflow-y: auto; }
+        .pass-item { background: var(--dark); border: 1px solid var(--blue); padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .pass-item.locked { opacity: 0.5; }
+        .reward-txt { color: var(--gold); font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div id="notify-container"></div>
+
+<div id="main-menu">
+    <div id="side-bar">
+        <h1 class="bloom">NEON STALKER</h1>
+        <div class="user-stats-menu">
+            <div id="m-rank" style="color:var(--gold)">RANK: BRONZE</div>
+            <div id="m-mmr" style="color:var(--cyan)">MMR: 0</div>
+            <div id="m-coins" style="color:var(--green)">COINS: 0</div>
+        </div>
+        <button class="btn" onclick="showPane('lvl-pane', this)">MISSIONS</button>
+        <button class="btn" onclick="showPane('pass-pane', this)">RAID PASS</button>
+        <button class="btn" onclick="showPane('shop-pane', this)">SKINS</button>
+        <button class="btn" onclick="showPane('ach-pane', this)">ACHIEVEMENTS</button>
+        <button class="btn btn-ldm" id="ldm-btn" onclick="toggleLDM()">LDM: OFF</button>
+    </div>
+
+    <div id="content-pane">
+        <div id="lvl-pane" class="pane-section" style="display: flex;">
+            <h2 style="color:var(--cyan)">SELECT RAID</h2>
+            <button class="btn" style="width:300px" onclick="startGame(1)">CHAPTER 1: GRID</button>
+            <button class="btn" style="width:300px" onclick="startGame(2)">CHAPTER 2: DATA</button>
+            <button class="btn" style="width:300px" onclick="startGame(3)">CHAPTER 3: VOID</button>
+        </div>
+
+        <div id="pass-pane" class="pane-section">
+            <h2 style="color:var(--mythic)">RAID PASS PROGRESS</h2>
+            <div class="pass-list" id="pass-container"></div>
+        </div>
+
+        <div id="shop-pane" class="pane-section">
+            <h2 style="color:var(--cyan)">STORE</h2>
+            <div style="display:flex; gap:15px; width:90%">
+                <canvas id="shop-pre" width="150" height="150" style="background:#000; border:2px solid var(--blue)"></canvas>
+                <div class="skin-grid" id="skin-grid-container"></div>
+            </div>
+            <button class="btn" style="width:250px; margin-top:15px; text-align:center" onclick="applySkin()">EQUIP</button>
+        </div>
+
+        <div id="ach-pane" class="pane-section">
+            <h2 style="color:var(--gold)">ACHIEVEMENTS</h2>
+            <div id="ach-list" class="pass-list"></div>
+        </div>
+    </div>
+</div>
+
+<div id="game-ui">
+    <div class="stat" style="color:var(--red)" id="ui-hp">LIVES: ♥♥♥</div>
+    <div class="stat" style="color:var(--cyan)" id="ui-shards">DATA: 0 / 100</div>
+    <div class="stat" style="color:var(--gold)" id="ui-coins">C: 0</div>
+    <div id="ui-mmr-game">MMR: 0</div>
+</div>
+
+<div id="joy-base"><div id="joy-stick"></div></div>
+<canvas id="game"></canvas>
+
+<script>
+const can = document.getElementById('game');
+const ctx = can.getContext('2d');
+const TILE = 120, MAP_SIZE = 35;
+
+let map, shards, enemies, spikes, boosts, player, cam = {x:0, y:0};
+let moveDir = {x:0, y:0}, isDead = false, isEscape = false, activeLvl = 1;
+let ldm = false;
+
+// DATA
+let coins = parseInt(localStorage.getItem('ns_coins')) || 0;
+let mmr = parseInt(localStorage.getItem('ns_mmr')) || 0;
+let pStep = parseInt(localStorage.getItem('ns_pstep')) || 0;
+let skin = localStorage.getItem('ns_skin') || '#00ff99';
+let owned = JSON.parse(localStorage.getItem('ns_owned') || '["#00ff99"]');
+
+const RANKS = [
+    { name: "BRONZE", min: 0, col: "#cd7f32" },
+    { name: "STALKER", min: 500, col: "#00ff99" },
+    { name: "ELITE", min: 1500, col: "#0066ff" },
+    { name: "MASTER", min: 3000, col: "#cc00ff" },
+    { name: "GODDESS", min: 8000, col: "#ffffff" }
+];
+
+const SKINS = [
+    { name: "BASIC", color: "#00ff99", price: 0 },
+    { name: "COBALT", color: "#0066ff", price: 2000 },
+    { name: "GHOST", color: "#ffffff", price: 6000, out: "#00ff99" },
+    { name: "MYTHIC", color: "#ff00ff", price: 99999, out: "#00ffff" }
+];
+
+const PASS_MISSIONS = [
+    { req: 0, gift: "500 COINS", type: "coins", val: 500 },
+    { req: 500, gift: "1000 COINS", type: "coins", val: 1000 },
+    { req: 1500, gift: "BLUE SKIN", type: "skin", val: "#0066ff" },
+    { req: 3000, gift: "2500 COINS", type: "coins", val: 2500 },
+    { req: 8000, gift: "MYTHIC SKIN", type: "skin", val: "#ff00ff" }
+];
+
+const ACHIEVEMENTS = [
+    { id: 'a1', n: "First Step", d: "Reach 100 MMR", g: 100 },
+    { id: 'a2', n: "Rich", d: "Have 5000 Coins", g: 5000 },
+    { id: 'a3', n: "Stalker", d: "Reach Stalker Rank", g: 500 },
+    { id: 'a4', n: "Elite", d: "Reach Elite Rank", g: 1500 },
+    { id: 'a5', n: "Master", d: "Reach Master Rank", g: 3000 },
+    { id: 'a6', n: "Goddess", d: "Reach Max Rank", g: 8000 },
+    { id: 'a7', n: "Hoarder", d: "Collect 1000 Shards", g: 1000 },
+    { id: 'a8', n: "Invincible", d: "Reach 5000 MMR", g: 5000 },
+    { id: 'a9', n: "Collector", d: "Own 3 Skins", g: 3 },
+    { id: 'a10', n: "Legend", d: "Finish Chapter 3", g: 3 }
+];
+
+function toggleLDM() {
+    ldm = !ldm;
+    document.body.classList.toggle('ldm-active', ldm);
+    document.getElementById('ldm-btn').innerText = "LDM: " + (ldm ? "ON" : "OFF");
+}
+
+function showPopup(t, c = "var(--cyan)") {
+    const container = document.getElementById('notify-container');
+    const msg = document.createElement('div');
+    msg.className = 'notify-msg';
+    msg.innerText = t;
+    msg.style.borderColor = c;
+    container.appendChild(msg);
+    setTimeout(() => { msg.style.opacity = '0'; setTimeout(() => msg.remove(), 500); }, 2000);
+}
+
+function updateMenuStats() {
+    let r = RANKS[0];
+    RANKS.forEach(rank => { if(mmr >= rank.min) r = rank; });
+    document.getElementById('m-rank').innerText = "RANK: " + r.name;
+    document.getElementById('m-rank').style.color = r.col;
+    document.getElementById('m-mmr').innerText = "MMR: " + mmr;
+    document.getElementById('m-coins').innerText = "COINS: " + coins;
+}
+
+function showPane(id, btn) {
+    document.querySelectorAll('.pane-section').forEach(p => p.style.display = 'none');
+    document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).style.display = 'flex';
+    btn.classList.add('active');
+    if(id === 'shop-pane') renderShop();
+    if(id === 'pass-pane') renderPass();
+    if(id === 'ach-pane') renderAch();
+}
+
+function renderPass() {
+    const cont = document.getElementById('pass-container');
+    cont.innerHTML = '';
+    PASS_MISSIONS.forEach((m, i) => {
+        const div = document.createElement('div');
+        div.className = `pass-item ${mmr < m.req ? 'locked' : ''}`;
+        let status = pStep > i ? "CLAIMED" : (mmr >= m.req ? `<button onclick="claimP(${i})">CLAIM</button>` : "LOCKED");
+        div.innerHTML = `<div><b>${m.gift}</b><br><small>REQ: ${m.req} MMR</small></div><div>${status}</div>`;
+        cont.appendChild(div);
+    });
+}
+
+function claimP(i) {
+    const m = PASS_MISSIONS[i];
+    if(m.type === 'coins') coins += m.val;
+    else { if(!owned.includes(m.val)) owned.push(m.val); }
+    pStep = i + 1;
+    localStorage.setItem('ns_pstep', pStep);
+    localStorage.setItem('ns_coins', coins);
+    localStorage.setItem('ns_owned', JSON.stringify(owned));
+    showPopup("CLAIMED!"); renderPass(); updateMenuStats();
+}
+
+function renderAch() {
+    const cont = document.getElementById('ach-list');
+    cont.innerHTML = '';
+    ACHIEVEMENTS.forEach(a => {
+        let done = mmr >= a.g || (a.id==='a2' && coins >= 5000);
+        const div = document.createElement('div');
+        div.className = 'pass-item';
+        div.innerHTML = `<div style="color:${done?'var(--green)':'#555'}"><b>${a.n}</b><br><small>${a.d}</small></div><div>${done?'✔':''}</div>`;
+        cont.appendChild(div);
+    });
+}
+
+function renderShop() {
+    const grid = document.getElementById('skin-grid-container'); grid.innerHTML = '';
+    SKINS.forEach(s => {
+        const d = document.createElement('div');
+        d.className = `skin-card ${skin === s.color ? 'active' : ''}`;
+        d.innerHTML = `<b>${s.name}</b><br>${owned.includes(s.color) ? 'OWNED' : s.price + ' C'}`;
+        d.onclick = () => { curSelSkin = s; drawPre(); };
+        grid.appendChild(d);
+    });
+    drawPre();
+}
+
+function drawPre() {
+    const pcan = document.getElementById('shop-pre'), pctx = pcan.getContext('2d');
+    pctx.clearRect(0,0,150,150);
+    pctx.fillStyle = curSelSkin.color;
+    pctx.beginPath(); pctx.arc(75, 75, 30, 0, 7); pctx.fill();
+    if(curSelSkin.out) { pctx.strokeStyle = curSelSkin.out; pctx.lineWidth = 4; pctx.stroke(); }
+}
+
+function applySkin() {
+    if(owned.includes(curSelSkin.color)) { skin = curSelSkin.color; localStorage.setItem('ns_skin', skin); showPopup("EQUIPPED"); renderShop(); }
+    else if(coins >= curSelSkin.price) { coins -= curSelSkin.price; owned.push(curSelSkin.color); localStorage.setItem('ns_coins', coins); localStorage.setItem('ns_owned', JSON.stringify(owned)); showPopup("BOUGHT!"); renderShop(); updateMenuStats(); }
+    else showPopup("NEED COINS", "var(--red)");
+}
+
+// GAME
+function startGame(lvl) {
+    activeLvl = lvl;
+    document.getElementById('main-menu').style.display = 'none';
+    document.getElementById('game-ui').style.display = 'block';
+    document.getElementById('joy-base').style.display = 'block';
+    genMaze();
+    player = { x: 17*TILE+60, y: 17*TILE+60, r: 22, hp: 3, inv: 0, s: 12, mag: 0, speedB: 0, freeze: 0 };
+    shards = []; enemies = []; spikes = []; boosts = []; isEscape = false; isDead = false;
+    for(let i=0; i<100; i++) shards.push({...getSafePos(), active: true});
+    for(let i=0; i<15; i++) spikes.push(getSafePos());
+    for(let i=0; i<4; i++) boosts.push({...getSafePos(), t: ['mag','speed','freeze'][Math.floor(Math.random()*3)]});
+    let eC = lvl === 1 ? 4 : lvl === 2 ? 7 : 10;
+    for(let i=0; i<eC; i++) enemies.push({...getSafePos(), s: 4 + lvl});
+    showPopup("INFILTRATING..."); requestAnimationFrame(gameLoop);
+}
+
+function getSafePos() {
+    let rx, ry;
+    do { rx = Math.floor(Math.random()*(MAP_SIZE-2))+1; ry = Math.floor(Math.random()*(MAP_SIZE-2))+1; }
+    while(map[ry][rx] === 1 || Math.hypot(rx*TILE-17*TILE, ry*TILE-17*TILE) < 600);
+    return { x: rx*TILE+60, y: ry*TILE+60 };
+}
+
+function genMaze() {
+    map = Array(MAP_SIZE).fill().map(() => Array(MAP_SIZE).fill(1));
+    let stack = [{x: 1, y: 1}]; map[1][1] = 0;
+    while(stack.length > 0) {
+        let curr = stack[stack.length-1];
+        let dirs = [{x:0,y:-2},{x:0,y:2},{x:-2,y:0},{x:2,y:0}].sort(()=>Math.random()-0.5);
+        let found = false;
+        for(let d of dirs) {
+            let nx = curr.x+d.x, ny = curr.y+d.y;
+            if(nx>0 && nx<MAP_SIZE-1 && ny>0 && ny<MAP_SIZE-1 && map[ny][nx]===1) {
+                map[curr.y+d.y/2][curr.x+d.x/2]=0; map[ny][nx]=0; stack.push({x:nx,y:ny}); found=true; break;
+            }
+        }
+        if(!found) stack.pop();
+    }
+}
+
+function gameLoop() {
+    if(isDead) return;
+    can.width = window.innerWidth; can.height = window.innerHeight;
+    let spd = player.s + (player.speedB > 0 ? 6 : 0);
+    let nx = player.x + moveDir.x * spd, ny = player.y + moveDir.y * spd;
+    if(map[Math.floor(player.y/TILE)][Math.floor((nx+(moveDir.x*20))/TILE)] === 0) player.x = nx;
+    if(map[Math.floor((ny+(moveDir.y*20))/TILE)][Math.floor(player.x/TILE)] === 0) player.y = ny;
+    cam.x = player.x - can.width/2; cam.y = player.y - can.height/2;
+
+    ctx.fillStyle = '#000'; ctx.fillRect(0,0,can.width, can.height);
+    ctx.save(); ctx.translate(-cam.x, -cam.y);
+
+    if(!ldm) { ctx.shadowBlur = 10; ctx.shadowColor = '#0066ff'; }
+    for(let y=0; y<MAP_SIZE; y++) for(let x=0; x<MAP_SIZE; x++) if(map[y][x] === 1) { ctx.fillStyle = '#000a1a'; ctx.fillRect(x*TILE, y*TILE, TILE, TILE); ctx.strokeStyle = '#0066ff'; ctx.strokeRect(x*TILE+8, y*TILE+8, TILE-16, TILE-16); }
+    ctx.shadowBlur = 0;
+
+    shards.forEach(s => { if(s.active) {
+        if(player.mag > 0 && Math.hypot(player.x-s.x, player.y-s.y) < 250) { s.x += (player.x-s.x)*0.1; s.y += (player.y-s.y)*0.1; }
+        ctx.fillStyle = '#00ff99'; ctx.beginPath(); ctx.arc(s.x, s.y, 8, 0, 7); ctx.fill();
+        if(Math.hypot(player.x-s.x, player.y-s.y) < 45) { s.active = false; coins += 10; updateUI(); if(shards.filter(x=>x.active).length === 0) { isEscape = true; showPopup("DATA COLLECTED!"); } }
+    }});
+
+    spikes.forEach(s => { ctx.fillStyle = '#ff0055'; ctx.beginPath(); ctx.moveTo(s.x, s.y-25); ctx.lineTo(s.x+22, s.y+22); ctx.lineTo(s.x-22, s.y+22); ctx.fill(); if(Math.hypot(player.x-s.x, player.y-s.y) < 40 && player.inv <= 0) hit(); });
+
+    boosts.forEach(b => { if(!b.u) {
+        ctx.fillStyle = b.t==='mag' ? '#0066ff' : b.t==='speed' ? '#ffcc00' : '#00ffff';
+        ctx.fillRect(b.x-20, b.y-20, 40, 40);
+        if(Math.hypot(player.x-b.x, player.y-b.y) < 50) { b.u = true; if(b.t==='mag') player.mag=500; if(b.t==='speed') player.speedB=500; if(b.t==='freeze') player.freeze=400; showPopup("BOOST!"); }
+    }});
+
+    enemies.forEach(e => {
+        if(player.freeze <= 0) {
+            let a = Math.atan2(player.y - e.y, player.x - e.x);
+            let vx = Math.cos(a)*e.s, vy = Math.sin(a)*e.s;
+            if(map[Math.floor(e.y/TILE)][Math.floor((e.x+vx*5)/TILE)] === 0) e.x += vx;
+            if(map[Math.floor((e.y+vy*5)/TILE)][Math.floor(e.x/TILE)] === 0) e.y += vy;
+        }
+        ctx.fillStyle = '#ff0055'; ctx.beginPath(); ctx.arc(e.x, e.y, 30, 0, 7); ctx.fill();
+        if(Math.hypot(player.x-e.x, player.y-e.y) < 50 && player.inv <= 0) hit();
+    });
+
+    if(isEscape) { ctx.strokeStyle = '#00ff99'; ctx.lineWidth = 10; ctx.strokeRect(17*TILE+10, 17*TILE+10, 100, 100); if(Math.hypot(player.x-(17*TILE+60), player.y-(17*TILE+60)) < 85) win(); }
+
+    if(player.inv % 10 < 5) { ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, 7); ctx.fill(); }
+
+    ctx.restore();
+    if(player.inv > 0) player.inv--; if(player.mag > 0) player.mag--; if(player.speedB > 0) player.speedB--; if(player.freeze > 0) player.freeze--;
+    requestAnimationFrame(gameLoop);
+}
+
+function hit() {
+    player.hp--; updateUI();
+    if(player.hp <= 0) { showPopup("FAILED!", "#f05"); mmr = Math.max(0, mmr-60); localStorage.setItem('ns_mmr', mmr); isDead = true; setTimeout(()=>location.reload(), 2000); }
+    else { player.x = 17*TILE+60; player.y = 17*TILE+60; player.inv = 100; showPopup("REBOOTING..."); }
+}
+
+function win() {
+    let g = 200 * activeLvl; mmr += g; coins += 1500;
+    localStorage.setItem('ns_mmr', mmr); localStorage.setItem('ns_coins', coins);
+    showPopup("VICTORY!", "var(--green)"); isDead = true; setTimeout(()=>location.reload(), 2000);
+}
+
+function updateUI() {
+    document.getElementById('ui-hp').innerText = "LIVES: " + "♥".repeat(player.hp);
+    document.getElementById('ui-shards').innerText = `DATA: ${100-shards.filter(x=>x.active).length}/100`;
+    document.getElementById('ui-coins').innerText = `C: ${coins}`;
+    document.getElementById('ui-mmr-game').innerText = `MMR: ${mmr}`;
+}
+
+window.addEventListener('touchmove', e => {
+    let t = e.touches[0], r = document.getElementById('joy-base').getBoundingClientRect();
+    let dx = t.clientX - (r.left+55), dy = t.clientY - (r.top+55);
+    let d = Math.min(Math.hypot(dx, dy), 50), a = Math.atan2(dy, dx);
+    moveDir = { x: Math.cos(a)*(d/50), y: Math.sin(a)*(d/50) };
+    document.getElementById('joy-stick').style.transform = `translate(${Math.cos(a)*d}px, ${Math.sin(a)*d}px)`;
+});
+window.addEventListener('touchend', () => { moveDir = {x:0, y:0}; document.getElementById('joy-stick').style.transform = `translate(0,0)`; });
+
+updateMenuStats();
+</script>
+</body>
+</html>
+
